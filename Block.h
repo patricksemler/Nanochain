@@ -1,23 +1,31 @@
+#pragma once
+
 #include <cstdint>
 #include <ctime>
 #include <string>
 #include <iostream>
+#include <vector>
+#include "Transaction.h"
 
 class Block
 {
     public:
         std::string prev_hash;
 
-        Block(uint32_t index, const std::string& data);
+        Block(uint32_t index, const std::vector<Transaction>& transactions);
+
+        const std::vector<Transaction>& get_transactions() const;
 
         std::string get_hash() const;
 
         void mine_block(uint32_t difficulty);
 
+        bool verify() const;
+
     private:
         uint32_t _index;
         int64_t _nonce;
-        std::string _data;
+        std::vector<Transaction> _transactions;
         std::string _hash;
         time_t _time;
 
