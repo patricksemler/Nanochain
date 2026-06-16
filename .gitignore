@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Build outputs
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+*.dylib
+blockchain_app
+
+# Logs
+*.log
+
+# CMake / build directories
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+Makefile
+
+# Editor settings and swap files
+.vscode/
+*.swp
+*.swo
+*.tmp
