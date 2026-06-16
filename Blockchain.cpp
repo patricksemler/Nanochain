@@ -23,12 +23,15 @@ void Blockchain::add_block(Block b)
 
 bool Blockchain::add_transaction(Transaction tx)
 {
-    const std::string& address = tx.get_from_address();
+    if (!tx.has_valid_signature())
+    {
+        return false;
+    }
 
+    const std::string& address = tx.get_from_address();
     if (address != "network")
     {
         int64_t balance = get_balance(address) + net_change(_pending, address);
-
         if (balance < tx.get_amount())
         {
             return false;

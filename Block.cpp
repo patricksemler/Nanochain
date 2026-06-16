@@ -1,13 +1,13 @@
-#include <openssl/sha.h>
 #include <sstream>
-#include <iomanip>
 #include "Block.h"
+#include "Crypto.h"
 #include "Transaction.h"
 
 Block::Block(uint32_t index, const std::vector<Transaction>& transactions) : _index(index), _transactions(transactions)
 {
     _nonce = -1;
     _time = time(nullptr);
+    _merkle_root = compute_merkle_root();
 }
 
 const std::vector<Transaction>& Block::get_transactions() const
@@ -41,26 +41,51 @@ bool Block::verify() const
     return _hash == compute_hash();
 }
 
+static void put(std::stringstream& ss, const std::string& field)
+{
+    ss << field.size() << ":" << field;
+}
+
 std::string Block::compute_hash() const
 {
     std::stringstream ss;
-    ss << _index << _time << _nonce << prev_hash;
+    put(ss, std::to_string(_index));
+    put(ss, std::to_string(_time));
+    put(ss, std::to_string(_nonce));
+    put(ss, prev_hash);
+    put(ss, _merkle_root);
 
-    for (Transaction t : _transactions)
+    return Crypto::sha256_hex(ss.str());
+}
+
+std::string Block::compute_merkle_root() const
+{
+    if (_transactions.size() == 0)
     {
-        ss << t.to_string();
+        return Crypto::sha256_hex("");
     }
 
-    std::string input = ss.str();
-
-    unsigned char digest[SHA256_DIGEST_LENGTH];
-    SHA256(reinterpret_cast<const unsigned char*>(input.c_str()), input.size(), digest);
-
-    std::stringstream hex;
-    for (int i = 0; i < SHA256_DIGEST_LENGTH; ++i)
+    std::vector<std::string> layer;
+    for (const Transaction& t : _transactions)
     {
-        hex << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(digest[i]);
+        layer.push_back(t.get_id());
     }
 
-    return hex.str();
+    while (layer.size() > 1)
+    {
+        if (layer.size() % 2 == 1)
+        {
+            layer.push_back(layer.back());
+        }
+
+        std::vector<std::string> next_layer;
+        for (size_t i = 0; i < layer.size(); i += 2)
+        {
+            next_layer.push_back(Crypto::sha256_hex(layer.at(i) + layer.at(i + 1)));
+        }
+
+        layer = std::move(next_layer);
+    }
+
+    return layer.front();
 }

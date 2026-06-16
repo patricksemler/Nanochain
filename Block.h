@@ -1,5 +1,4 @@
 #pragma once
-
 #include <cstdint>
 #include <ctime>
 #include <string>
@@ -28,6 +27,9 @@ class Block
         std::vector<Transaction> _transactions;
         std::string _hash;
         time_t _time;
+        std::string _merkle_root;
 
         std::string compute_hash() const;
+
+        std::string compute_merkle_root() const;
 };
