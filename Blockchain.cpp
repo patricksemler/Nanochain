@@ -1,11 +1,8 @@
 #include <vector>
 #include "Blockchain.h"
 
-Blockchain::Blockchain()
+Blockchain::Blockchain(uint32_t difficulty, int64_t reward) : _difficulty(difficulty), _reward(reward)
 {
-    _difficulty = 5;
-    _reward = 100;
-
     // Genesis Block
     add_block(Block(0, {}));
 }

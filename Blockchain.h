@@ -6,7 +6,7 @@
 class Blockchain
 {
     public:
-        Blockchain();
+        Blockchain(uint32_t difficulty = 5, int64_t reward = 100);
 
         bool add_transaction(Transaction tx);
 

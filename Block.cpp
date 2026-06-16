@@ -29,7 +29,8 @@ void Block::mine_block(uint32_t difficulty)
     {
         ++_nonce;
         hash = compute_hash();
-    } while (hash.substr(0, difficulty) != target);
+    }
+    while (hash.substr(0, difficulty) != target);
 
     _hash = hash;
 
