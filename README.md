@@ -2,10 +2,12 @@
 
 A small proof-of-work blockchain written from scratch in C++17. Signed transactions, fee-priority mining, Merkle inclusion proofs, and full-chain validation, with OpenSSL for the cryptography.
 
-![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
-![Build](https://img.shields.io/badge/build-CMake-064F8C?logo=cmake&logoColor=white)
-![Crypto](https://img.shields.io/badge/crypto-OpenSSL-721412?logo=openssl&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-56-brightgreen)
+<p align="center">
+  <img src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white" alt="C++17">
+  <img src="https://img.shields.io/badge/build-CMake-064F8C?logo=cmake&logoColor=white" alt="Build">
+  <img src="https://img.shields.io/badge/crypto-OpenSSL-721412?logo=openssl&logoColor=white" alt="Crypto">
+  <img src="https://img.shields.io/badge/tests-56-brightgreen" alt="Tests">
+</p>
 
 ## What it does
 
@@ -18,18 +20,6 @@ Nanochain is the core of a cryptocurrency, minus the networking. There is no P2P
 - **Balances** are computed by replaying the chain. There is no UTXO set; it is an account model.
 - **Merkle proofs** let you prove a transaction is in a block from just the block's Merkle root, without the other transactions.
 - **Validation** (`is_valid`) walks the whole chain and checks proof-of-work, hash links, coinbase rules, nonce ordering, and that each block's coinbase equals `subsidy + fees`.
-
-## How it fits together
-
-```mermaid
-flowchart LR
-    W[Wallet] -->|sign| TX[Transaction]
-    TX -->|add_transaction| MP[Mempool]
-    MP -->|fee-priority, max 20| MINE[mine_pending_transactions]
-    MINE -->|coinbase = subsidy + fees| B[Block]
-    B -->|proof-of-work nonce grind| CHAIN[(Chain)]
-    B -.->|tx ids| MR[Merkle root + proofs]
-```
 
 ## Getting started
 
