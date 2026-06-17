@@ -1,9 +1,11 @@
+#include "Transaction.h"
+
 #include <cstdint>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+
 #include "Crypto.h"
-#include "Transaction.h"
 
 Transaction::Transaction(const std::string& from, const std::string& to, int64_t amount) : _from(from), _to(to), _amount(amount)
 {
@@ -12,14 +14,6 @@ Transaction::Transaction(const std::string& from, const std::string& to, int64_t
 
     _timestamp = time(nullptr);
     _id = Crypto::sha256_hex(to_string());
-}
-
-std::string Transaction::to_string() const
-{
-    std::stringstream ss;
-    ss << _from << "->" << _to << ":" << _amount << "@" << _timestamp;
-
-    return ss.str();
 }
 
 const std::string& Transaction::get_from_address() const
@@ -40,6 +34,14 @@ int64_t Transaction::get_amount() const
 const std::string& Transaction::get_id() const
 {
     return _id;
+}
+
+std::string Transaction::to_string() const
+{
+    std::stringstream ss;
+    ss << _from << "->" << _to << ":" << _amount << "@" << _timestamp;
+
+    return ss.str();
 }
 
 void Transaction::set_signature(const std::string& signature, const std::string& public_key)

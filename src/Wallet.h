@@ -1,13 +1,17 @@
 #pragma once
+
 #include <string>
+
 #include "Transaction.h"
 
 class Wallet
 {
     public:
         Wallet();
+
         const std::string& get_public_key() const;
         const std::string& get_address() const;
+
         void sign(Transaction& tx) const;
 
     private:

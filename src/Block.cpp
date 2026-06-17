@@ -1,79 +1,14 @@
-#include <sstream>
 #include "Block.h"
+
+#include <sstream>
+
 #include "Crypto.h"
 #include "MerkleProof.h"
 #include "Transaction.h"
 
-Block::Block(uint32_t index, const std::vector<Transaction>& transactions) : _index(index), _transactions(transactions)
-{
-    _nonce = -1;
-    _time = time(nullptr);
-    _merkle_root = compute_merkle_root();
-}
-
-const std::vector<Transaction>& Block::get_transactions() const
-{
-    return _transactions;
-}
-
-const std::string& Block::get_hash() const
-{
-    return _hash;
-}
-
-const std::string& Block::get_merkle_root() const
-{
-    return _merkle_root;
-}
-
-void Block::mine_block(uint32_t difficulty)
-{
-    std::string target(difficulty, '0');
-    std::string hash;
-
-    do
-    {
-        ++_nonce;
-        hash = compute_hash();
-    }
-    while (hash.substr(0, difficulty) != target);
-
-    _hash = hash;
-
-    std::cout << "Block mined: " << _hash << std::endl;
-}
-
-bool Block::verify() const
-{
-    return _hash == compute_hash();
-}
-
 static void put(std::stringstream& ss, const std::string& field)
 {
     ss << field.size() << ":" << field;
-}
-
-std::string Block::compute_hash() const
-{
-    std::stringstream ss;
-    put(ss, std::to_string(_index));
-    put(ss, std::to_string(_time));
-    put(ss, std::to_string(_nonce));
-    put(ss, prev_hash);
-    put(ss, _merkle_root);
-
-    return Crypto::sha256_hex(ss.str());
-}
-
-std::vector<std::string> Block::leaf_hashes() const
-{
-    std::vector<std::string> hashes;
-    for (const Transaction& t : _transactions)
-    {
-        hashes.push_back(t.get_id());
-    }
-
-    return hashes;
 }
 
 static void pad_if_odd(std::vector<std::string>& layer)
@@ -95,22 +30,36 @@ static std::vector<std::string> pair_up(const std::vector<std::string>& layer)
     return next_layer;
 }
 
-std::string Block::compute_merkle_root() const
+Block::Block(uint32_t index, std::string prev_hash, const std::vector<Transaction>& transactions, uint32_t difficulty) : _prev_hash(prev_hash), _index(index), _transactions(transactions), _difficulty(difficulty)
 {
-    if (_transactions.size() == 0)
-    {
-        return Crypto::sha256_hex("");
-    }
+    _nonce = -1;
+    _time = time(nullptr);
+    _merkle_root = compute_merkle_root();
+}
 
-    std::vector<std::string> layer = leaf_hashes();
+const std::vector<Transaction>& Block::get_transactions() const
+{
+    return _transactions;
+}
 
-    while (layer.size() > 1)
-    {
-        pad_if_odd(layer);
-        layer = pair_up(layer);
-    }
+const std::string& Block::get_hash() const
+{
+    return _hash;
+}
 
-    return layer.front();
+const std::string& Block::get_prev_hash() const
+{
+    return _prev_hash;
+}
+
+const std::string& Block::get_merkle_root() const
+{
+    return _merkle_root;
+}
+
+uint32_t Block::get_difficulty() const
+{
+    return _difficulty;
 }
 
 std::vector<ProofStep> Block::get_proof(const std::string& tx_id) const
@@ -120,9 +69,9 @@ std::vector<ProofStep> Block::get_proof(const std::string& tx_id) const
     bool found = false;
     for (size_t i = 0; i < _transactions.size(); ++i)
     {
-        const Transaction& t = _transactions.at(i);
+        const Transaction& tx = _transactions.at(i);
 
-        if (t.get_id() == tx_id)
+        if (tx.get_id() == tx_id)
         {
             index = i;
             found = true;
@@ -150,4 +99,68 @@ std::vector<ProofStep> Block::get_proof(const std::string& tx_id) const
     }
 
     return proof;
+}
+
+void Block::mine_block()
+{
+    std::string target(_difficulty, '0');
+    std::string hash;
+
+    do
+    {
+        ++_nonce;
+        hash = compute_hash();
+    }
+    while (hash.substr(0, _difficulty) != target);
+
+    _hash = hash;
+
+    std::cout << "Block mined: " << _hash << std::endl;
+}
+
+bool Block::verify() const
+{
+    return _hash == compute_hash();
+}
+
+std::string Block::compute_hash() const
+{
+    std::stringstream ss;
+    put(ss, std::to_string(_index));
+    put(ss, std::to_string(_time));
+    put(ss, std::to_string(_nonce));
+    put(ss, std::to_string(_difficulty));
+    put(ss, _prev_hash);
+    put(ss, _merkle_root);
+
+    return Crypto::sha256_hex(ss.str());
+}
+
+std::string Block::compute_merkle_root() const
+{
+    if (_transactions.size() == 0)
+    {
+        return Crypto::sha256_hex("");
+    }
+
+    std::vector<std::string> layer = leaf_hashes();
+
+    while (layer.size() > 1)
+    {
+        pad_if_odd(layer);
+        layer = pair_up(layer);
+    }
+
+    return layer.front();
+}
+
+std::vector<std::string> Block::leaf_hashes() const
+{
+    std::vector<std::string> hashes;
+    for (const Transaction& tx : _transactions)
+    {
+        hashes.push_back(tx.get_id());
+    }
+
+    return hashes;
 }

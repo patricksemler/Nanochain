@@ -1,5 +1,6 @@
-#include "Crypto.h"
 #include "MerkleProof.h"
+
+#include "Crypto.h"
 
 bool MerkleProof::verify_proof(const std::string& tx_id, const std::vector<ProofStep>& proof, const std::string& root)
 {

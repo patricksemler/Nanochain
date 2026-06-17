@@ -7,15 +7,15 @@
 
 void test_reward_credits_miner()
 {
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions("miner");
-    CHECK(bc.get_balance("miner") == 100);
+    CHECK(bc.get_balance("miner") == 50);
 }
 
 void test_signed_payment_accepted()
 {
     Wallet w1, w2;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
     Transaction tx(w1.get_address(), w2.get_address(), 50);
@@ -26,7 +26,7 @@ void test_signed_payment_accepted()
 void test_forged_payment_rejected()
 {
     Wallet w1, w2;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
     Transaction tx(w1.get_address(), w2.get_address(), 50);
@@ -37,7 +37,7 @@ void test_forged_payment_rejected()
 void test_unsigned_payment_rejected()
 {
     Wallet w1, w2;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
     Transaction tx(w1.get_address(), w2.get_address(), 50);
@@ -47,7 +47,7 @@ void test_unsigned_payment_rejected()
 void test_overspend_rejected()
 {
     Wallet w1, w2;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
     Transaction tx(w1.get_address(), w2.get_address(), 200);
@@ -58,7 +58,7 @@ void test_overspend_rejected()
 void test_balances_after_payment()
 {
     Wallet w1, w2, w3;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
     Transaction tx(w1.get_address(), w2.get_address(), 20);
@@ -66,22 +66,22 @@ void test_balances_after_payment()
     bc.add_transaction(tx);
     bc.mine_pending_transactions(w3.get_address());
 
-    CHECK(bc.get_balance(w1.get_address()) == 80);
+    CHECK(bc.get_balance(w1.get_address()) == 30);
     CHECK(bc.get_balance(w2.get_address()) == 20);
-    CHECK(bc.get_balance(w3.get_address()) == 100);
+    CHECK(bc.get_balance(w3.get_address()) == 50);
 }
 
 void test_double_spend_rejected()
 {
     Wallet w1, w2;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
-    Transaction tx1(w1.get_address(), w2.get_address(), 80);
+    Transaction tx1(w1.get_address(), w2.get_address(), 30);
     w1.sign(tx1);
     bc.add_transaction(tx1);
 
-    Transaction tx2(w1.get_address(), w2.get_address(), 80);
+    Transaction tx2(w1.get_address(), w2.get_address(), 30);
     w1.sign(tx2);
 
     CHECK(bc.add_transaction(tx2) == false);
@@ -90,10 +90,10 @@ void test_double_spend_rejected()
 void test_full_spend_accepted()
 {
     Wallet w1, w2;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
-    Transaction tx(w1.get_address(), w2.get_address(), 100);
+    Transaction tx(w1.get_address(), w2.get_address(), 50);
     w1.sign(tx);
 
     CHECK(bc.add_transaction(tx) == true);
@@ -102,14 +102,14 @@ void test_full_spend_accepted()
 void test_split_spend_accepted()
 {
     Wallet w1, w2;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
-    Transaction tx1(w1.get_address(), w2.get_address(), 60);
+    Transaction tx1(w1.get_address(), w2.get_address(), 30);
     w1.sign(tx1);
     CHECK(bc.add_transaction(tx1) == true);
 
-    Transaction tx2(w1.get_address(), w2.get_address(), 40);
+    Transaction tx2(w1.get_address(), w2.get_address(), 20);
     w1.sign(tx2);
     CHECK(bc.add_transaction(tx2) == true);
 
@@ -121,7 +121,7 @@ void test_split_spend_accepted()
 void test_spend_received_funds()
 {
     Wallet w1, w2, w3, miner;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
     Transaction tx1(w1.get_address(), w2.get_address(), 50);
@@ -137,7 +137,7 @@ void test_spend_received_funds()
 void test_balance_from_multiple_senders()
 {
     Wallet w1, w2, w3, miner;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
     bc.mine_pending_transactions(w2.get_address());
 
@@ -156,7 +156,7 @@ void test_balance_from_multiple_senders()
 void test_mining_clears_mempool()
 {
     Wallet w1, w2, miner;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
 
     Transaction tx(w1.get_address(), w2.get_address(), 30);
@@ -166,27 +166,27 @@ void test_mining_clears_mempool()
     bc.mine_pending_transactions(miner.get_address());
 
     CHECK(bc.get_balance(w2.get_address()) == 30);
-    CHECK(bc.get_balance(miner.get_address()) == 200);
+    CHECK(bc.get_balance(miner.get_address()) == 100);
 }
 
 void test_initial_empty_balance()
 {
     Wallet w1;
-    Blockchain bc(2, 100);
+    Blockchain bc;
 
     CHECK(bc.get_balance(w1.get_address()) == 0);
 }
 
 void test_genesis_only_chain_valid()
 {
-    Blockchain bc(2, 100);
+    Blockchain bc;
     CHECK(bc.is_valid() == true);
 }
 
 void test_multi_block_chain_valid()
 {
     Wallet w1;
-    Blockchain bc(2, 100);
+    Blockchain bc;
     bc.mine_pending_transactions(w1.get_address());
     bc.mine_pending_transactions(w1.get_address());
     bc.mine_pending_transactions(w1.get_address());
@@ -243,7 +243,7 @@ void test_merkle_proof_valid()
         Transaction("e", "f", 3),
         Transaction("g", "h", 4)
     };
-    Block block(1, txs);
+    Block block(1, "", txs, 1);
 
     std::string txid = txs.at(2).get_id();
     std::vector<ProofStep> proof = block.get_proof(txid);
@@ -259,7 +259,7 @@ void test_merkle_proof_rejects_wrong_txid()
         Transaction("e", "f", 3),
         Transaction("g", "h", 4)
     };
-    Block block(1, txs);
+    Block block(1, "", txs, 1);
 
     std::vector<ProofStep> proof = block.get_proof(txs.at(2).get_id());
 
@@ -275,7 +275,7 @@ void test_merkle_proof_odd_count()
         Transaction("g", "h", 4),
         Transaction("i", "j", 5)
     };
-    Block block(1, txs);
+    Block block(1, "", txs, 1);
 
     std::string txid = txs.at(4).get_id();
     std::vector<ProofStep> proof = block.get_proof(txid);
@@ -286,7 +286,7 @@ void test_merkle_proof_odd_count()
 void test_merkle_proof_single_transaction()
 {
     std::vector<Transaction> txs = { Transaction("a", "b", 1) };
-    Block block(1, txs);
+    Block block(1, "", txs, 1);
 
     std::string txid = txs.at(0).get_id();
     std::vector<ProofStep> proof = block.get_proof(txid);

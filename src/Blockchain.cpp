@@ -1,21 +1,11 @@
-#include <vector>
 #include "Blockchain.h"
 
-Blockchain::Blockchain(uint32_t difficulty, int64_t reward) : _difficulty(difficulty), _reward(reward)
+#include <vector>
+
+Blockchain::Blockchain()
 {
     // Genesis Block
-    add_block(Block(0, {}));
-}
-
-void Blockchain::add_block(Block b)
-{
-    if (_chain.size() > 0)
-    {
-        b.prev_hash = get_last_block().get_hash();
-    }
-
-    b.mine_block(_difficulty);
-    _chain.push_back(b);
+    add_block(Block(0, "", {}, 5));
 }
 
 bool Blockchain::add_transaction(Transaction tx)
@@ -41,10 +31,10 @@ bool Blockchain::add_transaction(Transaction tx)
 
 void Blockchain::mine_pending_transactions(const std::string& address)
 {
-    Transaction miner_reward = Transaction("network", address, _reward);
+    Transaction miner_reward = Transaction("network", address, 50);
 
     _pending.push_back(miner_reward);
-    add_block(Block(_chain.size(), _pending));
+    add_block(Block(_chain.size(), get_last_block().get_hash(), _pending, get_last_block().get_difficulty()));
     _pending.clear();
 }
 
@@ -52,32 +42,12 @@ int64_t Blockchain::get_balance(const std::string& address) const
 {
     int64_t balance = 0;
 
-    for (const Block& b: _chain)
+    for (const Block& block : _chain)
     {
-        balance += net_change(b.get_transactions(), address);
+        balance += net_change(block.get_transactions(), address);
     }
 
     return balance;
-}
-
-int64_t Blockchain::net_change(const std::vector<Transaction>& txs, const std::string& address)
-{
-    int64_t delta = 0;
-
-    for (const Transaction& t: txs)
-    {
-        if (t.get_from_address() == address)
-        {
-            delta -= t.get_amount();
-        }
-
-        if (t.get_to_address() == address)
-        {
-            delta += t.get_amount();
-        }
-    }
-
-    return delta;
 }
 
 bool Blockchain::is_valid() const
@@ -86,14 +56,40 @@ bool Blockchain::is_valid() const
     {
         Block curr_block = _chain.at(i);
         Block prev_block = _chain.at(i - 1);
-        
+
         bool verified = curr_block.verify();
-        bool prev_match = curr_block.prev_hash == prev_block.get_hash();
+        bool prev_match = curr_block.get_prev_hash() == prev_block.get_hash();
 
         if (!verified || !prev_match) return false;
     }
 
     return true;
+}
+
+void Blockchain::add_block(Block block)
+{
+    block.mine_block();
+    _chain.push_back(block);
+}
+
+int64_t Blockchain::net_change(const std::vector<Transaction>& txs, const std::string& address)
+{
+    int64_t delta = 0;
+
+    for (const Transaction& tx : txs)
+    {
+        if (tx.get_from_address() == address)
+        {
+            delta -= tx.get_amount();
+        }
+
+        if (tx.get_to_address() == address)
+        {
+            delta += tx.get_amount();
+        }
+    }
+
+    return delta;
 }
 
 Block Blockchain::get_last_block() const

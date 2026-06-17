@@ -1,5 +1,6 @@
-#include "Crypto.h"
 #include "Wallet.h"
+
+#include "Crypto.h"
 
 Wallet::Wallet()
 {
@@ -21,6 +22,6 @@ const std::string& Wallet::get_address() const
 
 void Wallet::sign(Transaction& tx) const
 {
-    std::string sig = Crypto::sign(_private_key, tx.to_string());
-    tx.set_signature(sig, _public_key);
+    std::string signature = Crypto::sign(_private_key, tx.to_string());
+    tx.set_signature(signature, _public_key);
 }

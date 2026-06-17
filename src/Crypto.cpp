@@ -1,33 +1,13 @@
-#include <iomanip>
-#include <openssl/evp.h>
-#include <openssl/pem.h>
-#include <sstream>
-#include <string>
-#include <stdexcept>
-#include <vector>
 #include "Crypto.h"
 
-std::string Crypto::to_hex(const unsigned char* data, size_t len)
-{
-    std::stringstream ss;
-    for (size_t i = 0; i < len; ++i)
-    {
-        ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(data[i]);
-    }
+#include <iomanip>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
-    return ss.str();
-}
-
-std::vector<unsigned char> Crypto::from_hex(const std::string& hex)
-{
-    std::vector<unsigned char> out;
-    for (unsigned int i = 0; i + 1 < hex.size(); i += 2)
-    {
-        out.push_back(static_cast<unsigned char>(std::stoi(hex.substr(i, 2), nullptr, 16)));
-    }
-
-    return out;
-}
+#include <openssl/evp.h>
+#include <openssl/pem.h>
 
 static std::string bio_to_string(BIO* bio)
 {
@@ -58,19 +38,19 @@ std::pair<std::string, std::string> Crypto::generate_key_pair()
     EVP_PKEY* pkey = EVP_EC_gen("prime256v1");
     if (!pkey) throw std::runtime_error("key generation failed");
 
-    BIO* priv_bio = BIO_new(BIO_s_mem());
-    PEM_write_bio_PrivateKey(priv_bio, pkey, nullptr, nullptr, 0, nullptr, nullptr);
-    std::string priv = bio_to_string(priv_bio);
+    BIO* private_bio = BIO_new(BIO_s_mem());
+    PEM_write_bio_PrivateKey(private_bio, pkey, nullptr, nullptr, 0, nullptr, nullptr);
+    std::string private_key = bio_to_string(private_bio);
 
-    BIO* pub_bio = BIO_new(BIO_s_mem());
-    PEM_write_bio_PUBKEY(pub_bio, pkey);
-    std::string pub = bio_to_string(pub_bio);
+    BIO* public_bio = BIO_new(BIO_s_mem());
+    PEM_write_bio_PUBKEY(public_bio, pkey);
+    std::string public_key = bio_to_string(public_bio);
 
-    BIO_free(priv_bio);
-    BIO_free(pub_bio);
+    BIO_free(private_bio);
+    BIO_free(public_bio);
     EVP_PKEY_free(pkey);
 
-    return {priv, pub};
+    return {private_key, public_key};
 }
 
 std::string Crypto::sign(const std::string& private_key_pem, const std::string& message)
@@ -113,4 +93,26 @@ bool Crypto::verify(const std::string& public_key_pem, const std::string& messag
     EVP_PKEY_free(pkey);
 
     return rc == 1;
+}
+
+std::string Crypto::to_hex(const unsigned char* data, size_t len)
+{
+    std::stringstream ss;
+    for (size_t i = 0; i < len; ++i)
+    {
+        ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(data[i]);
+    }
+
+    return ss.str();
+}
+
+std::vector<unsigned char> Crypto::from_hex(const std::string& hex)
+{
+    std::vector<unsigned char> out;
+    for (unsigned int i = 0; i + 1 < hex.size(); i += 2)
+    {
+        out.push_back(static_cast<unsigned char>(std::stoi(hex.substr(i, 2), nullptr, 16)));
+    }
+
+    return out;
 }
