@@ -4,6 +4,7 @@
 #include <string>
 #include <iostream>
 #include <vector>
+#include "MerkleProof.h"
 #include "Transaction.h"
 
 class Block
@@ -15,7 +16,11 @@ class Block
 
         const std::vector<Transaction>& get_transactions() const;
 
-        std::string get_hash() const;
+        const std::string& get_hash() const;
+
+        std::vector<ProofStep> get_proof(const std::string& tx_id) const;
+
+        const std::string& get_merkle_root() const;
 
         void mine_block(uint32_t difficulty);
 
@@ -32,4 +37,6 @@ class Block
         std::string compute_hash() const;
 
         std::string compute_merkle_root() const;
+
+        std::vector<std::string> leaf_hashes() const;
 };

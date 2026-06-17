@@ -11,6 +11,8 @@
 *.dylib
 blockchain_app
 blockchain_demo
+blockchain
+run_tests
 
 # Logs
 *.log

@@ -1,7 +1,9 @@
+#include <stdexcept>
+#include <vector>
 #include "test_framework.h"
 #include "Blockchain.h"
 #include "Wallet.h"
-#include <stdexcept>
+#include "MerkleProof.h"
 
 void test_reward_credits_miner()
 {
@@ -233,6 +235,65 @@ void test_txid_format()
     CHECK(tx.get_id().size() == 64);
 }
 
+void test_merkle_proof_valid()
+{
+    std::vector<Transaction> txs = {
+        Transaction("a", "b", 1),
+        Transaction("c", "d", 2),
+        Transaction("e", "f", 3),
+        Transaction("g", "h", 4)
+    };
+    Block block(1, txs);
+
+    std::string txid = txs.at(2).get_id();
+    std::vector<ProofStep> proof = block.get_proof(txid);
+
+    CHECK(MerkleProof::verify_proof(txid, proof, block.get_merkle_root()) == true);
+}
+
+void test_merkle_proof_rejects_wrong_txid()
+{
+    std::vector<Transaction> txs = {
+        Transaction("a", "b", 1),
+        Transaction("c", "d", 2),
+        Transaction("e", "f", 3),
+        Transaction("g", "h", 4)
+    };
+    Block block(1, txs);
+
+    std::vector<ProofStep> proof = block.get_proof(txs.at(2).get_id());
+
+    CHECK(MerkleProof::verify_proof(txs.at(0).get_id(), proof, block.get_merkle_root()) == false);
+}
+
+void test_merkle_proof_odd_count()
+{
+    std::vector<Transaction> txs = {
+        Transaction("a", "b", 1),
+        Transaction("c", "d", 2),
+        Transaction("e", "f", 3),
+        Transaction("g", "h", 4),
+        Transaction("i", "j", 5)
+    };
+    Block block(1, txs);
+
+    std::string txid = txs.at(4).get_id();
+    std::vector<ProofStep> proof = block.get_proof(txid);
+
+    CHECK(MerkleProof::verify_proof(txid, proof, block.get_merkle_root()) == true);
+}
+
+void test_merkle_proof_single_transaction()
+{
+    std::vector<Transaction> txs = { Transaction("a", "b", 1) };
+    Block block(1, txs);
+
+    std::string txid = txs.at(0).get_id();
+    std::vector<ProofStep> proof = block.get_proof(txid);
+
+    CHECK(MerkleProof::verify_proof(txid, proof, block.get_merkle_root()) == true);
+}
+
 int main()
 {
     test_reward_credits_miner();
@@ -256,6 +317,10 @@ int main()
     test_zero_amount_throws();
     test_empty_address_throws();
     test_txid_format();
+    test_merkle_proof_valid();
+    test_merkle_proof_rejects_wrong_txid();
+    test_merkle_proof_odd_count();
+    test_merkle_proof_single_transaction();
 
     return test_summary();
 }
