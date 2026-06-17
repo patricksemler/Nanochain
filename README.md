@@ -78,18 +78,3 @@ int main()
     chain.is_valid();                         // true
 }
 ```
-
-## Tuning
-
-These are compile-time constants, not config files or env vars. Change them in the source and rebuild.
-
-| Parameter | Value | Where |
-|---|---|---|
-| Genesis difficulty | 20 leading zero bits | [Blockchain.cpp:10](src/Blockchain.cpp#L10) |
-| Block reward | 50, halves every 10 blocks | [Blockchain.cpp:43](src/Blockchain.cpp#L43) |
-| Minimum difficulty | 16 | [Blockchain.cpp:76](src/Blockchain.cpp#L76) |
-| Retarget window | 10 blocks | [Blockchain.cpp:74](src/Blockchain.cpp#L74) |
-| Target block time | 1 second | [Blockchain.cpp:75](src/Blockchain.cpp#L75) |
-| Transactions per block | 20 (plus coinbase) | [Blockchain.cpp:100](src/Blockchain.cpp#L100) |
-| Signature curve | prime256v1 (P-256) | [Crypto.cpp:38](src/Crypto.cpp#L38) |
-| Hash | SHA-256 | [Crypto.cpp:20](src/Crypto.cpp#L20) |
