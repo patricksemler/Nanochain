@@ -4,6 +4,7 @@
 #include "test_framework.h"
 #include "Blockchain.h"
 #include "Wallet.h"
+#include "Account.h"
 #include "MerkleProof.h"
 
 void test_reward_credits_miner()
@@ -639,6 +640,78 @@ void test_mining_past_warmup_stays_valid()
     CHECK(bc.get_balance(miner.get_address()) == 500);
 }
 
+void test_account_send_creates_transaction()
+{
+    Wallet w1, w2, miner;
+    Blockchain bc;
+    bc.mine_pending_transactions(w1.get_address());
+
+    Account a1(w1, bc);
+    a1.send(w2.get_address(), 20, 0);
+    bc.mine_pending_transactions(miner.get_address());
+
+    CHECK(bc.get_balance(w1.get_address()) == 30);
+    CHECK(bc.get_balance(w2.get_address()) == 20);
+}
+
+void test_account_auto_increments_nonce()
+{
+    Wallet w1, w2, miner;
+    Blockchain bc;
+    bc.mine_pending_transactions(w1.get_address());
+
+    Account a1(w1, bc);
+    a1.send(w2.get_address(), 10, 0);
+    a1.send(w2.get_address(), 10, 0);
+    bc.mine_pending_transactions(miner.get_address());
+
+    CHECK(bc.get_balance(w2.get_address()) == 20);
+    CHECK(bc.get_next_nonce(w1.get_address()) == 2);
+}
+
+void test_account_send_with_fee()
+{
+    Wallet w1, w2, miner;
+    Blockchain bc;
+    bc.mine_pending_transactions(w1.get_address());
+
+    Account a1(w1, bc);
+    a1.send(w2.get_address(), 20, 5);
+    bc.mine_pending_transactions(miner.get_address());
+
+    CHECK(bc.get_balance(w1.get_address()) == 25);
+    CHECK(bc.get_balance(w2.get_address()) == 20);
+    CHECK(bc.get_balance(miner.get_address()) == 55);
+}
+
+void test_account_returns_signed_transaction()
+{
+    Wallet w1, w2;
+    Blockchain bc;
+    bc.mine_pending_transactions(w1.get_address());
+
+    Account a1(w1, bc);
+    Transaction tx = a1.send(w2.get_address(), 10, 0);
+
+    CHECK(tx.has_valid_signature() == true);
+    CHECK(tx.get_nonce() == 0);
+}
+
+void test_account_get_balance()
+{
+    Wallet w1, w2, miner;
+    Blockchain bc;
+    bc.mine_pending_transactions(w1.get_address());
+
+    Account a1(w1, bc);
+    CHECK(a1.get_balance() == 50);
+
+    a1.send(w2.get_address(), 20, 0);
+    bc.mine_pending_transactions(miner.get_address());
+
+    CHECK(a1.get_balance() == 30);
+}
+
 void test_merkle_proof_valid()
 {
     std::vector<Transaction> txs = {
@@ -758,6 +831,12 @@ int main()
     test_retarget_respects_floor();
     test_retarget_raises_from_floor();
     test_mining_past_warmup_stays_valid();
+
+    test_account_send_creates_transaction();
+    test_account_auto_increments_nonce();
+    test_account_send_with_fee();
+    test_account_returns_signed_transaction();
+    test_account_get_balance();
 
     test_merkle_proof_valid();
     test_merkle_proof_rejects_wrong_txid();

@@ -14,6 +14,8 @@ set(CORE
     src/Crypto.cpp
     src/Wallet.cpp
     src/MerkleProof.cpp
+    src/Account.cpp
+    src/State.cpp
 )
 
 # Application

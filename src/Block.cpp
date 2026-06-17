@@ -139,7 +139,7 @@ void Block::mine_block()
 
 bool Block::verify() const
 {
-    return _hash == compute_hash() && leading_zero_bits(_hash) >= _difficulty;
+    return _hash == compute_hash() && leading_zero_bits(_hash) >= _difficulty && _merkle_root == compute_merkle_root();
 }
 
 std::string Block::compute_hash() const

@@ -4,10 +4,12 @@
 #include <queue>
 #include <vector>
 
+#include "State.h"
+
 Blockchain::Blockchain()
 {
-    // Genesis Block
-    add_block(Block(0, "", {}, 20));
+    Block genesis(0, "", {}, 20);
+    add_block(genesis);
 }
 
 bool Blockchain::add_transaction(Transaction tx)
@@ -39,21 +41,6 @@ bool Blockchain::add_transaction(Transaction tx)
     return true;
 }
 
-int64_t Blockchain::subsidy(uint32_t height)
-{
-    const int64_t halving_interval = 10;
-    const int64_t reward_amount = 50;
-
-    uint32_t halvings = height / halving_interval;
-
-    if (halvings >= 63)
-    {
-        return 0;
-    }
-
-    return reward_amount >> halvings;
-}
-
 uint32_t Blockchain::retarget(int64_t actual, int64_t expected, uint32_t current, uint32_t min_difficulty)
 {
     if (actual < expected)
@@ -69,20 +56,28 @@ uint32_t Blockchain::retarget(int64_t actual, int64_t expected, uint32_t current
     return current;
 }
 
-uint32_t Blockchain::next_difficulty() const
+uint32_t Blockchain::difficulty_for(uint32_t height) const
 {
     uint32_t window = 10;
     int64_t target_time_seconds = 1;
     uint32_t min_difficulty = 16;
 
-    uint32_t current = get_last_block().get_difficulty();
-    if (_chain.size() <= window) return current;
+    const Block& prev_block = _chain.at(height - 1);
+    uint32_t current = prev_block.get_difficulty();
 
-    int64_t actual = get_last_block().get_time() - _chain.at(_chain.size() - 1 - window).get_time();
+    if (height <= window) return current;
+
+    int64_t actual = prev_block.get_time() - _chain.at(height - 1 - window).get_time();
     int64_t expected = window * target_time_seconds;
 
     return retarget(actual, expected, current, min_difficulty);
 }
+
+uint32_t Blockchain::next_difficulty() const
+{
+    return difficulty_for(_chain.size());
+}
+
 
 void Blockchain::mine_pending_transactions(const std::string& address)
 {
@@ -114,14 +109,16 @@ void Blockchain::mine_pending_transactions(const std::string& address)
     }
 
     uint32_t height = static_cast<uint32_t>(_chain.size());
-    int64_t reward_amount = subsidy(height) + total_fees(selected);
+    int64_t reward_amount = State::subsidy(height) + State::total_fees(selected);
     Transaction reward = Transaction::coinbase(address, reward_amount, height);
 
     std::vector<Transaction> txs;
     txs.push_back(reward);
     txs.insert(txs.end(), selected.begin(), selected.end());
 
-    add_block(Block(height, get_last_block().get_hash(), txs, next_difficulty()));
+    Block to_add(height, get_last_block().get_hash(), txs, next_difficulty());
+    add_block(to_add);
+    _state.apply(to_add, height);
 
     for (const auto& [sender, count] : consumed)
     {
@@ -137,30 +134,12 @@ void Blockchain::mine_pending_transactions(const std::string& address)
 
 int64_t Blockchain::get_balance(const std::string& address) const
 {
-    int64_t balance = 0;
-
-    for (const Block& block : _chain)
-    {
-        balance += net_change(block.get_transactions(), address);
-    }
-
-    return balance;
+    return _state.balance(address);
 }
 
 int64_t Blockchain::get_next_nonce(const std::string& address) const
 {
-    int64_t nonce = 0;
-
-    for (const Block& block : _chain)
-    {
-        for (const Transaction& tx : block.get_transactions())
-        {
-            if (tx.get_from_address() == address)
-            {
-                ++nonce;
-            }
-        }
-    }
+    int64_t nonce = _state.nonce(address);
 
     auto it = _pending.find(address);
     if (it != _pending.end())
@@ -171,56 +150,29 @@ int64_t Blockchain::get_next_nonce(const std::string& address) const
     return nonce;
 }
 
-int64_t Blockchain::total_fees(const std::vector<Transaction>& txs)
-{
-    int64_t fees = 0;
-
-    for (const Transaction& tx : txs)
-    {
-        fees += tx.get_fee();
-    }
-
-    return fees;
-}
-
 bool Blockchain::is_valid() const
-{
-    std::unordered_map<std::string, int64_t> expected_nonce;
-    
+{    
+    if (_chain.empty() || _chain.at(0).get_difficulty() != 20) return false;
+
+    State fresh;
+
     for (size_t i = 1; i < _chain.size(); ++i)
     {
         const Block& curr_block = _chain.at(i);
         const Block& prev_block = _chain.at(i - 1);
 
-        bool verified = curr_block.verify();
-        bool prev_match = curr_block.get_prev_hash() == prev_block.get_hash();
+        if (!curr_block.verify()) return false;
+        if (curr_block.get_prev_hash() != prev_block.get_hash()) return false;
+        if (curr_block.get_time() < prev_block.get_time() || curr_block.get_time() > time(nullptr) + 7200) return false;
+        if (curr_block.get_difficulty() != difficulty_for(i)) return false;
 
-        if (!verified || !prev_match) return false;
-
-        const auto& txs = curr_block.get_transactions();
-        if (txs.empty() || !txs.at(0).is_coinbase()) return false;
-
-        for (size_t j = 1; j < txs.size(); ++j)
-        {
-            const Transaction& tx = txs.at(j);
-            if (tx.is_coinbase()) return false;
-
-            const std::string& from = tx.get_from_address();
-            if (tx.get_nonce() != expected_nonce[from])
-            {
-                return false;
-            }
-
-            ++expected_nonce[from];
-        }
-
-        if (subsidy(static_cast<uint32_t>(i)) + total_fees(txs) != txs.at(0).get_amount()) return false;
+        if (!fresh.apply(curr_block, i)) return false;
     }
 
     return true;
 }
 
-void Blockchain::add_block(Block block)
+void Blockchain::add_block(Block& block)
 {
     block.mine_block();
     _chain.push_back(block);
