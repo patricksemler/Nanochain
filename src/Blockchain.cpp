@@ -7,7 +7,7 @@
 Blockchain::Blockchain()
 {
     // Genesis Block
-    add_block(Block(0, "", {}, 5));
+    add_block(Block(0, "", {}, 20));
 }
 
 bool Blockchain::add_transaction(Transaction tx)
@@ -54,6 +54,36 @@ int64_t Blockchain::subsidy(uint32_t height)
     return reward_amount >> halvings;
 }
 
+uint32_t Blockchain::retarget(int64_t actual, int64_t expected, uint32_t current, uint32_t min_difficulty)
+{
+    if (actual < expected)
+    {
+        return current + 1;
+    }
+
+    if (actual > expected && current > min_difficulty)
+    {
+        return current - 1;
+    }
+
+    return current;
+}
+
+uint32_t Blockchain::next_difficulty() const
+{
+    uint32_t window = 10;
+    int64_t target_time_seconds = 1;
+    uint32_t min_difficulty = 16;
+
+    uint32_t current = get_last_block().get_difficulty();
+    if (_chain.size() <= window) return current;
+
+    int64_t actual = get_last_block().get_time() - _chain.at(_chain.size() - 1 - window).get_time();
+    int64_t expected = window * target_time_seconds;
+
+    return retarget(actual, expected, current, min_difficulty);
+}
+
 void Blockchain::mine_pending_transactions(const std::string& address)
 {
     std::priority_queue<std::pair<int64_t, std::string>> candidates;
@@ -91,7 +121,7 @@ void Blockchain::mine_pending_transactions(const std::string& address)
     txs.push_back(reward);
     txs.insert(txs.end(), selected.begin(), selected.end());
 
-    add_block(Block(height, get_last_block().get_hash(), txs, get_last_block().get_difficulty()));
+    add_block(Block(height, get_last_block().get_hash(), txs, next_difficulty()));
 
     for (const auto& [sender, count] : consumed)
     {

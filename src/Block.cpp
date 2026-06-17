@@ -62,6 +62,11 @@ uint32_t Block::get_difficulty() const
     return _difficulty;
 }
 
+time_t Block::get_time() const
+{
+    return _time;
+}
+
 std::vector<ProofStep> Block::get_proof(const std::string& tx_id) const
 {
     std::vector<ProofStep> proof;
@@ -101,9 +106,23 @@ std::vector<ProofStep> Block::get_proof(const std::string& tx_id) const
     return proof;
 }
 
+static uint32_t leading_zero_bits(const std::string& hex)
+{
+    uint32_t bits = 0;
+    for (char c : hex)
+    {
+        int v = (c <= '9') ? c - '0' : c - 'a' + 10;
+        if (v == 0) { bits += 4; continue; }
+        if (v < 2) bits += 3;
+        else if (v < 4) bits += 2;
+        else if (v < 8) bits += 1;
+        break;
+    }
+    return bits;
+}
+
 void Block::mine_block()
 {
-    std::string target(_difficulty, '0');
     std::string hash;
 
     do
@@ -111,7 +130,7 @@ void Block::mine_block()
         ++_nonce;
         hash = compute_hash();
     }
-    while (hash.substr(0, _difficulty) != target);
+    while (leading_zero_bits(hash) < _difficulty);
 
     _hash = hash;
 
@@ -120,7 +139,7 @@ void Block::mine_block()
 
 bool Block::verify() const
 {
-    return _hash == compute_hash();
+    return _hash == compute_hash() && leading_zero_bits(_hash) >= _difficulty;
 }
 
 std::string Block::compute_hash() const

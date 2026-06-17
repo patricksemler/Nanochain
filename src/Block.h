@@ -18,6 +18,7 @@ class Block
         const std::string& get_hash() const;
         const std::string& get_prev_hash() const;
         const std::string& get_merkle_root() const;
+        time_t get_time() const;
         uint32_t get_difficulty() const;
         std::vector<ProofStep> get_proof(const std::string& tx_id) const;
 

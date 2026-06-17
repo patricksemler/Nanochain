@@ -602,6 +602,43 @@ void test_replay_after_mining_rejected()
     CHECK(bc.add_transaction(tx) == false);
 }
 
+void test_retarget_raises_when_fast()
+{
+    CHECK(Blockchain::retarget(50, 100, 20, 16) == 21);
+}
+
+void test_retarget_lowers_when_slow()
+{
+    CHECK(Blockchain::retarget(200, 100, 20, 16) == 19);
+}
+
+void test_retarget_holds_on_target()
+{
+    CHECK(Blockchain::retarget(100, 100, 20, 16) == 20);
+}
+
+void test_retarget_respects_floor()
+{
+    CHECK(Blockchain::retarget(200, 100, 16, 16) == 16);
+}
+
+void test_retarget_raises_from_floor()
+{
+    CHECK(Blockchain::retarget(50, 100, 16, 16) == 17);
+}
+
+void test_mining_past_warmup_stays_valid()
+{
+    Wallet miner;
+    Blockchain bc;
+    for (int i = 0; i < 11; ++i)
+    {
+        bc.mine_pending_transactions(miner.get_address());
+    }
+    CHECK(bc.is_valid() == true);
+    CHECK(bc.get_balance(miner.get_address()) == 500);
+}
+
 void test_merkle_proof_valid()
 {
     std::vector<Transaction> txs = {
@@ -714,6 +751,13 @@ int main()
     test_independent_sender_nonces();
     test_fee_zero_and_nonzero_mix();
     test_replay_after_mining_rejected();
+
+    test_retarget_raises_when_fast();
+    test_retarget_lowers_when_slow();
+    test_retarget_holds_on_target();
+    test_retarget_respects_floor();
+    test_retarget_raises_from_floor();
+    test_mining_past_warmup_stays_valid();
 
     test_merkle_proof_valid();
     test_merkle_proof_rejects_wrong_txid();
