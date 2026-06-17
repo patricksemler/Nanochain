@@ -2,13 +2,6 @@
 
 A small proof-of-work blockchain written from scratch in C++17. Signed transactions, fee-priority mining, Merkle inclusion proofs, and full-chain validation, with OpenSSL for the cryptography.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white" alt="C++17">
-  <img src="https://img.shields.io/badge/build-CMake-064F8C?logo=cmake&logoColor=white" alt="Build">
-  <img src="https://img.shields.io/badge/crypto-OpenSSL-721412?logo=openssl&logoColor=white" alt="Crypto">
-  <img src="https://img.shields.io/badge/tests-56-brightgreen" alt="Tests">
-</p>
-
 ## What it does
 
 Nanochain is the core of a cryptocurrency, minus the networking. There is no P2P layer or persistence; everything runs in one process against an in-memory chain. It models the parts that make a chain a chain:
@@ -85,8 +78,6 @@ int main()
     chain.is_valid();                         // true
 }
 ```
-
-`add_transaction` returns `false` instead of throwing when a transaction is rejected, so check the result. The `Transaction` constructor does throw `std::invalid_argument` on malformed input (non-positive amount, negative fee, empty address).
 
 ## Tuning
 
